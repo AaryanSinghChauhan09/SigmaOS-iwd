@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! SigmaOS-iwd: iwd component model.
 //!
 //! Real implementation: iwd_items, events, validation, deterministic storage.
