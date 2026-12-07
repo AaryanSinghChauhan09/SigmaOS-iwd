@@ -1,20 +1,17 @@
-//! SigmaOS-iwd — CLI over the persistent iwd-item store.
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! sigmaos-iwd — control the iwd wireless daemon via iwctl.
 //!
 //! Commands:
-//!   iwd-item add <id> <name> [kind] [detail]
-//!   iwd-item list
-//!   event add <id> <subject> [detail] [timestamp]
-//!   event list
-//!   stats
-//!
-//! Store location: `--store PATH`, `$SIGMAOS_IWD_STORE`, else
-//! `$XDG_STATE_HOME/sigmaos/iwd.db`.
+//!   station list
+//!   station <name> scan
+//!   station <name> networks
+//!   station <name> connect <ssid>
+//!   station <name> disconnect
+//!   station <name> show
 
-use std::path::PathBuf;
 use std::process::ExitCode;
-use std::time::{SystemTime, UNIX_EPOCH};
 
-use iwd::{Event, Iwd, IwdItem};
+use iwd::IwdCtl;
 
 fn fail(msg: impl std::fmt::Display) -> ExitCode {
     eprintln!("sigmaos-iwd: {msg}");
@@ -23,53 +20,17 @@ fn fail(msg: impl std::fmt::Display) -> ExitCode {
 
 fn usage() -> ! {
     eprintln!(
-        "usage: sigmaos-iwd [--store PATH] <command>\n\
+        "usage: sigmaos-iwd <command>\n\
          \n\
          commands:\n\
-         \x20 iwd-item add <id> <name> [kind] [detail]\n\
-         \x20 iwd-item list\n\
-         \x20 event add <id> <subject> [detail] [timestamp]\n\
-         \x20 event list\n\
-         \x20 stats"
+         \x20 station list\n\
+         \x20 station <name> scan\n\
+         \x20 station <name> networks\n\
+         \x20 station <name> connect <ssid>\n\
+         \x20 station <name> disconnect\n\
+         \x20 station <name> show"
     );
     std::process::exit(2);
-}
-
-fn store_path(args: &[String]) -> Result<(PathBuf, Vec<String>), ExitCode> {
-    let mut path = std::env::var("SIGMAOS_IWD_STORE")
-        .map(PathBuf::from)
-        .ok()
-        .or_else(|| {
-            std::env::var("XDG_STATE_HOME")
-                .ok()
-                .map(|d| PathBuf::from(d).join("sigmaos/iwd.db"))
-        })
-        .or_else(|| {
-            std::env::var("HOME")
-                .ok()
-                .map(|h| PathBuf::from(h).join(".local/state/sigmaos/iwd.db"))
-        })
-        .unwrap_or_else(|| PathBuf::from("iwd.db"));
-    let mut rest = Vec::new();
-    let mut it = args.iter();
-    while let Some(a) = it.next() {
-        if a == "--store" {
-            match it.next() {
-                Some(p) => path = PathBuf::from(p),
-                None => return Err(fail("--store requires a path")),
-            }
-        } else {
-            rest.push(a.clone());
-        }
-    }
-    Ok((path, rest))
-}
-
-fn now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
 }
 
 fn main() -> ExitCode {
@@ -77,88 +38,64 @@ fn main() -> ExitCode {
     if args.iter().any(|a| a == "--help" || a == "-h") {
         usage();
     }
-    let (path, rest) = match store_path(&args) {
-        Ok(v) => v,
-        Err(code) => return code,
-    };
-    let mut store = match Iwd::load_from(&path) {
-        Ok(s) => s,
-        Err(e) => return fail(format!("cannot load {}: {e}", path.display())),
-    };
-    let (cmd, rest) = match rest.split_first() {
-        Some((c, sub)) => (c.as_str(), sub),
-        None => usage(),
-    };
+    let ctl = IwdCtl::new();
 
-    let mut dirty = false;
-    match cmd {
-        "iwd-item" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, name) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(n)) => (i.clone(), n.clone()),
-                    _ => usage(),
-                };
-                let kind = rest.get(3).cloned().unwrap_or_else(|| "default".into());
-                let detail = rest.get(4).cloned().unwrap_or_default();
-                match store.add_iwd_item(IwdItem {
-                    id,
-                    name,
-                    kind,
-                    detail,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
+    let Some(cmd) = args.first() else { usage() };
+    match cmd.as_str() {
+        "station" => {
+            let Some(sub) = args.get(1) else { usage() };
+            if sub == "list" {
+                match ctl.stations() {
+                    Ok(stations) => {
+                        for s in &stations {
+                            println!("{}", s.name);
+                        }
+                        ExitCode::SUCCESS
+                    }
+                    Err(e) => fail(e),
                 }
-            }
-            Some("list") => {
-                for it in store.iwd_items() {
-                    println!("{}\t{}\t{}\t{}", it.id, it.name, it.kind, it.detail);
-                }
-            }
-            _ => usage(),
-        },
-        "event" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, subject) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(s)) => (i.clone(), s.clone()),
-                    _ => usage(),
-                };
-                let detail = rest.get(3).cloned().unwrap_or_default();
-                let timestamp = match rest.get(4) {
-                    Some(t) => match t.parse::<u64>() {
-                        Ok(v) => v,
-                        Err(_) => return fail(format!("invalid timestamp: {t}")),
+            } else {
+                let name = sub.as_str();
+                match args.get(2).map(String::as_str) {
+                    Some("scan") => match ctl.scan(name) {
+                        Ok(()) => ExitCode::SUCCESS,
+                        Err(e) => fail(e),
                     },
-                    None => now(),
-                };
-                match store.add_event(Event {
-                    id,
-                    subject,
-                    detail,
-                    timestamp,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
+                    Some("networks") => match ctl.networks(name) {
+                        Ok(nets) => {
+                            for n in &nets {
+                                if n.detail.is_empty() {
+                                    println!("{}", n.ssid);
+                                } else {
+                                    println!("{}\t{}", n.detail, n.ssid);
+                                }
+                            }
+                            ExitCode::SUCCESS
+                        }
+                        Err(e) => fail(e),
+                    },
+                    Some("connect") => {
+                        let Some(ssid) = args.get(3) else { usage() };
+                        match ctl.connect(name, ssid) {
+                            Ok(()) => ExitCode::SUCCESS,
+                            Err(e) => fail(e),
+                        }
+                    }
+                    Some("disconnect") => match ctl.disconnect(name) {
+                        Ok(()) => ExitCode::SUCCESS,
+                        Err(e) => fail(e),
+                    },
+                    Some("show") => match ctl.show(name) {
+                        Ok(text) => {
+                            print!("{text}");
+                            ExitCode::SUCCESS
+                        }
+                        Err(e) => fail(e),
+                    },
+                    _ => usage(),
                 }
             }
-            Some("list") => {
-                for e in store.events() {
-                    println!("{}\t{}\t{}\t{}", e.id, e.subject, e.timestamp, e.detail);
-                }
-            }
-            _ => usage(),
-        },
-        "stats" => {
-            println!("iwd-items: {}", store.iwd_item_count());
-            println!("events: {}", store.event_count());
         }
         _ => usage(),
     }
-
-    if dirty {
-        if let Err(e) = store.save_to(&path) {
-            return fail(format!("cannot save {}: {e}", path.display()));
-        }
-    }
-    ExitCode::SUCCESS
 }
