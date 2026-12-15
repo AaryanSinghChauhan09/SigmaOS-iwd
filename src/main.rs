@@ -19,9 +19,7 @@ fn fail(msg: impl std::fmt::Display) -> ExitCode {
     ExitCode::FAILURE
 }
 
-fn usage() -> ! {
-    eprintln!(
-        "usage: sigmaos-iwd <command>\n\
+const USAGE: &str = "usage: sigmaos-iwd <command>\n\
          \n\
          commands:\n\
          \x20 station list\n\
@@ -29,15 +27,22 @@ fn usage() -> ! {
          \x20 station <name> networks\n\
          \x20 station <name> connect <ssid>\n\
          \x20 station <name> disconnect\n\
-         \x20 station <name> show"
-    );
+         \x20 station <name> show";
+
+fn usage() -> ! {
+    eprintln!("{USAGE}");
     std::process::exit(2);
+}
+
+fn help() -> ! {
+    println!("{USAGE}");
+    std::process::exit(0);
 }
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|a| a == "--help" || a == "-h") {
-        usage();
+        help();
     }
     let ctl = IwdCtl::new();
 
