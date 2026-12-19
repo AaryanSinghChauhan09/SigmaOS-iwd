@@ -1,6 +1,6 @@
 ---
 name: sigmaos-iwd-maintenance
-description: Maintain SigmaOS-iwd (system): iwd component
+description: "Maintain SigmaOS-iwd (system): iwd component"
 ---
 
 # SigmaOS-iwd Maintenance & Parity Skill
