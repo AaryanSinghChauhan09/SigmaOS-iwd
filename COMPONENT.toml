@@ -3,7 +3,7 @@ name = "SigmaOS-iwd"
 tier = 2
 stability = "beta"
 language = "rust"
-description = "iwd component"
+description = "SigmaOS-iwd — Networking component for SigmaOS, inspired by Debian iwd."
 upstream = []
 
 [contract]
