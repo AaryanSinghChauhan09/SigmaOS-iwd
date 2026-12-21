@@ -7,7 +7,7 @@ description = "SigmaOS-iwd — Networking component for SigmaOS, inspired by Deb
 upstream = []
 
 [contract]
-provides = ["component"]
+provides = ["sigmaos-iwd"]
 depends_on = []
 
 [maturity]
