@@ -1,6 +1,6 @@
 # SigmaOS-iwd
 
-- **Description:** iwd component
+- **Description:** SigmaOS-iwd — Networking component for SigmaOS, inspired by Debian iwd.
 - **Language:** rust · **Maturity:** Implemented
 - **Implementation:** Rust crate — 2 source file(s), ~338 non-empty LOC
 - **Tests:** `tests/` present
