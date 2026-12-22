@@ -4,7 +4,7 @@ iwd component
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `sigmaos-iwd`
 - **Maturity:** Implemented
 - **Language:** rust
 
