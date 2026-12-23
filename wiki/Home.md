@@ -4,7 +4,7 @@ iwd component
 
 ## Overview
 
-`SigmaOS-iwd` — SigmaOS-iwd — Networking component for SigmaOS, inspired by Debian iwd. It follows the fleet-wide
+`SigmaOS-iwd` — Networking component for SigmaOS, inspired by Debian iwd. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, AAA-tested code, and SigmaOS identity only.
 

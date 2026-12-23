@@ -4,7 +4,7 @@
 
 ## 1. Current Working Status
 
-- **Description:** SigmaOS-iwd — Networking component for SigmaOS, inspired by Debian iwd.
+- **Description:** Networking component for SigmaOS, inspired by Debian iwd.
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `SigmaOS-iwd` · Version `0.1.0` · Kind `networking` · Category `Networking`
 - **Declared Maturity:** `Implemented` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No
